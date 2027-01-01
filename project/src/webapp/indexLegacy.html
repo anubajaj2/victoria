@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+	<head>
+		<!--
+			Same app as index.html, on UI5 1.108 (LTS) for older browsers.
+			UI5 1.144 (index.html) needs Chrome 80+ / Edge 80+ / Firefox 74+; 1.108 still runs on older ones.
+			Open it as  http://<server>:3000/indexLegacy.html
+		-->
+		<script
+			src="https://ui5.sap.com/1.108.57/resources/sap-ui-core.js"
+			id="sap-ui-bootstrap"
+			data-sap-ui-libs="sap.m"
+			data-sap-ui-theme="sap_fiori_3"
+			data-sap-ui-resourceroots='{ "victoria" : "./" }'
+			data-sap-ui-xx-bindingSyntax="complex"
+			data-sap-ui-xx-waitForTheme="true"
+		>
+
+		</script>
+
+		<script>
+
+			//Mimcking Fiori Lunnchpad
+			sap.ui.getCore().attachInit(function(){
+				var oCompContainer = new sap.ui.core.ComponentContainer({
+					name: "victoria"
+				});
+
+				oCompContainer.placeAt("content");
+			});
+
+
+		</script>
+
+
+	</head>
+	<body class="sapUiBody">
+		<div id="content"></div>
+	</body>
+</html>

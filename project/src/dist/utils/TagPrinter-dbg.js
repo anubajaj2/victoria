@@ -38,7 +38,11 @@ sap.ui.define([], function() {
 		halfWidth: 27.5,   // each half of the 55 mm body; the fold is at 27.5 mm
 		padLeft: 2,        // text inset from the left edge of each half
 		padRight: 1,       // keep text away from the fold / tail
-		padTop: 2.2,       // first line starts here on every tag (3 or 4 lines alike)
+		padTop: 1,         // first line starts here on every tag (3 or 4 lines alike); prints ~2.5 mm down
+		// where the printer really puts the page on the tag, measured on the shop's prints: the print
+		// lands ~3.5 mm right of and ~1.5 mm below the page position, so the layout moves left by offsetX
+		offsetX: -3.5,
+		nameScale: 1.1,    // item name size relative to fontSize (code is 1.55, weights 1)
 		fontSize: 2.5,     // mm; 4 weight lines = 11 mm, ending 1.8 mm above the bottom edge
 		lineHeight: 1.1,
 		rotate180: false
@@ -96,6 +100,8 @@ sap.ui.define([], function() {
 
 	function pageHtml(tags) {
 		var L = LAYOUT;
+		var fold = round(L.halfWidth + L.offsetX, 2);              // fold line on the page
+		var backLeft = Math.max(0, round(L.padLeft + L.offsetX, 2)); // start of the weights
 		var css =
 			// page = driver paper = one tag; no margins, so Chrome has no room for its header/footer either
 			"@page{size:" + L.pageWidth + "mm " + L.tagHeight + "mm;margin:0}" +
@@ -108,17 +114,18 @@ sap.ui.define([], function() {
 			"page-break-after:always;break-after:page" + (L.rotate180 ? ";transform:rotate(180deg)" : "") + "}" +
 			".tag:last-child{page-break-after:auto;break-after:auto}" +
 			// each half: text block from a fixed top margin, left aligned
-			".panel{position:absolute;top:" + L.padTop + "mm;height:" + round(L.tagHeight - L.padTop - 0.5, 2) + "mm;" +
-			"width:" + (L.halfWidth - L.padLeft - L.padRight) + "mm;overflow:hidden;" +
+			".panel{position:absolute;top:" + L.padTop + "mm;height:" + round(L.tagHeight - L.padTop - 0.5, 2) + "mm;overflow:hidden;" +
 			"font-size:" + L.fontSize + "mm;line-height:" + L.lineHeight + ";white-space:nowrap}" +
-			".back{left:" + L.padLeft + "mm}.front{left:" + (L.halfWidth + L.padLeft) + "mm}" +
+			// both halves shifted by offsetX; the back half cannot start before the page edge
+			".back{left:" + backLeft + "mm;width:" + round(fold - L.padRight - backLeft, 2) + "mm}" +
+			".front{left:" + round(fold + L.padLeft, 2) + "mm;width:" + round(L.halfWidth - L.padLeft - L.padRight, 2) + "mm}" +
 			".panel div{overflow:hidden}" +
 			// item code and name larger than the weights, as on the current tags
 			".front .l1{font-size:" + (L.fontSize * 1.55) + "mm}" +
 			// a long item name wraps to a second line instead of being cut
-			".front .l2{font-size:" + (L.fontSize * 1.3) + "mm;white-space:normal;word-break:break-word;" +
-			"max-height:" + round(L.fontSize * 1.3 * L.lineHeight * 2, 2) + "mm}" +
-			".front.hasRemark .l2{max-height:" + round(L.fontSize * 1.3 * L.lineHeight, 2) + "mm}" +
+			".front .l2{font-size:" + round(L.fontSize * L.nameScale, 2) + "mm;white-space:normal;word-break:break-word;" +
+			"max-height:" + round(L.fontSize * L.nameScale * L.lineHeight * 2, 2) + "mm}" +
+			".front.hasRemark .l2{max-height:" + round(L.fontSize * L.nameScale * L.lineHeight, 2) + "mm}" +
 			// remark: smaller and not bold, one line under the item name (left out when blank)
 			".front .l3{font-size:" + (L.fontSize * 0.8) + "mm;font-weight:normal;margin-top:0.3mm}" +
 			".stamp{margin-left:1.5mm}";

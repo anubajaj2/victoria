@@ -24,7 +24,7 @@
 		</content>
 		<footer>
 			<Toolbar>
-				<Text text="Enter: next cell · Shift+Enter: previous · ↑/↓: row · Ctrl+Del: delete row · Ctrl+P: print" class="tpHint"/>
+				<Text text="Tick the tags to print · Enter: next cell · Shift+Enter: previous · ↑/↓: row · Ctrl+Del: delete row · Ctrl+P: print" class="tpHint"/>
 				<ToolbarSpacer/>
 				<Button id="idTagPrintBtn" text="{i18n>TagPrintBtn}" icon="sap-icon://print" type="Emphasized" press="onPrint"/>
 				<Button id="idTagClearBtn" text="{i18n>TagClearBtn}" icon="sap-icon://clear-all" type="Reject" press="onClear"/>

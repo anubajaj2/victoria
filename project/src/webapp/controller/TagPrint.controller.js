@@ -259,6 +259,7 @@ sap.ui.define([
 					Remark: it.Remark || "",
 					Stamp: it.Stamp || "22K",
 					stampTouched: true,
+					selected: false,
 					GrossTxt: it.GrossWt ? fmt3(it.GrossWt) : "",
 					LessTxt: it.LessWt ? fmt3(it.LessWt) : "",
 					OthersTxt: huidText(it.HUID) || (it.Others ? fmtAmount(it.Others) : ""),
@@ -306,7 +307,7 @@ sap.ui.define([
 		_newRow: function() {
 			return {
 				Material: "", ItemText: "", ItemCode: "", ItemName: "", Remark: "",
-				Stamp: "22K", stampTouched: false,
+				Stamp: "22K", stampTouched: false, selected: false,
 				GrossTxt: "", LessTxt: "", OthersTxt: "", err: {}
 			};
 		},
@@ -323,18 +324,20 @@ sap.ui.define([
 			this._gridEl = el;
 			el.innerHTML =
 				'<table class="tpGrid">' +
-				'<colgroup><col class="tpCNo"><col class="tpCItem"><col class="tpCRemark"><col class="tpCStamp">' +
+				'<colgroup><col class="tpCSel"><col class="tpCNo"><col class="tpCItem"><col class="tpCRemark"><col class="tpCStamp">' +
 				'<col class="tpCNum"><col class="tpCNum"><col class="tpCNum"><col class="tpCNum"><col class="tpCDel"></colgroup>' +
-				'<thead><tr><th>#</th><th>Item Name</th><th>Remark</th><th>Stamp</th><th class="tpNum">Gr Wt</th>' +
+				'<thead><tr><th class="tpSel"><input type="checkbox" data-selall="1" tabindex="-1" title="Select all items for printing"></th>' +
+				'<th>#</th><th>Item Name</th><th>Remark</th><th>Stamp</th><th class="tpNum">Gr Wt</th>' +
 				'<th class="tpNum">Less</th><th class="tpNum">Net Wt</th><th class="tpNum" title="Amount in Rs. or HUID">S/Others (Rs.) / HUID</th><th></th></tr></thead>' +
 				'<tbody></tbody>' +
-				'<tfoot><tr><td colspan="4" class="tpTotLbl" data-tot="count"></td>' +
+				'<tfoot><tr><td colspan="5" class="tpTotLbl" data-tot="count"></td>' +
 				'<td class="tpNum" data-tot="gross"></td><td class="tpNum" data-tot="less"></td>' +
 				'<td class="tpNum" data-tot="net"></td><td class="tpNum" data-tot="others"></td><td></td></tr></tfoot>' +
 				'</table><datalist id="' + this._listId + '"></datalist>';
 
 			el.addEventListener("input", this._onCellInput.bind(this));
 			el.addEventListener("change", this._onCellChange.bind(this));
+			el.addEventListener("change", this._onSelectChange.bind(this));
 			el.addEventListener("keydown", this._onCellKeyDown.bind(this));
 			el.addEventListener("focusin", this._onCellFocus.bind(this));
 			el.addEventListener("click", this._onGridClick.bind(this));
@@ -359,6 +362,9 @@ sap.ui.define([
 				return '<option value="' + s + '"' + (s === r.Stamp ? " selected" : "") + ">" + s + "</option>";
 			}).join("");
 			return '<tr data-row="' + i + '">' +
+				// tick box: which tags Print prints (enabled once the row has an item)
+				'<td class="tpSel"><label><input type="checkbox" data-sel="' + i + '" tabindex="-1"' +
+				(r.selected ? " checked" : "") + ' title="Print this tag"></label></td>' +
 				'<td class="tpNo">' + (i + 1) + "</td>" +
 				'<td><input data-col="item" list="' + this._listId + '" autocomplete="off" spellcheck="false" value="' + esc(r.ItemText) + '"></td>' +
 				'<td><input data-col="remark" maxlength="60" autocomplete="off" value="' + esc(r.Remark) + '"></td>' +
@@ -414,6 +420,17 @@ sap.ui.define([
 					el.parentNode.classList.toggle("tpErrCell", !!r.err[col]);
 				}
 			});
+			// a row without an item is not a tag: it cannot be ticked
+			var hasItem = this._hasItem(r);
+			if (!hasItem) {
+				r.selected = false;
+			}
+			var box = this._gridEl.querySelector('[data-sel="' + i + '"]');
+			if (box) {
+				box.disabled = !hasItem;
+				box.checked = !!r.selected;
+				box.closest("tr").classList.toggle("tpSelected", !!r.selected);
+			}
 		},
 
 		_isEmpty: function(r) {
@@ -450,7 +467,15 @@ sap.ui.define([
 			var set = function(key, text) {
 				this._gridEl.querySelector('[data-tot="' + key + '"]').textContent = text;
 			}.bind(this);
-			set("count", "Total (" + rows.length + " item" + (rows.length === 1 ? "" : "s") + ")");
+			var selected = rows.filter(function(r) { return r.selected; }).length;
+			set("count", "Total (" + rows.length + " item" + (rows.length === 1 ? "" : "s") +
+				(rows.length ? ", " + selected + " selected to print" : "") + ")");
+			var all = this._gridEl.querySelector("[data-selall]");
+			if (all) {
+				all.checked = rows.length > 0 && selected === rows.length;
+				all.indeterminate = selected > 0 && selected < rows.length;
+				all.disabled = !rows.length;
+			}
 			set("gross", fmt3(tot.gross));
 			set("less", fmt3(tot.less));
 			set("net", fmt3(tot.gross - tot.less));
@@ -619,6 +644,34 @@ sap.ui.define([
 				this._focusCell(this._nextBlankRow(), "item");
 			}
 			return true;
+		},
+
+		// tick box of a row, or "select all" in the header
+		_onSelectChange: function(oEvent) {
+			var el = oEvent.target;
+			if (el.hasAttribute("data-selall")) {
+				var check = el.checked;
+				var that = this;
+				this._rows.forEach(function(r, i) {
+					if (that._hasItem(r)) {
+						r.selected = check;
+						that._refreshRow(i);
+					}
+				});
+			} else if (el.hasAttribute("data-sel")) {
+				var i = parseInt(el.getAttribute("data-sel"), 10);
+				this._rows[i].selected = el.checked && this._hasItem(this._rows[i]);
+				this._refreshRow(i);
+			} else {
+				return;
+			}
+			this._updateTotals();
+		},
+
+		// tags Print prints: rows with an item that are ticked
+		_selectedRows: function() {
+			var that = this;
+			return this._rows.filter(function(r) { return r.selected && that._hasItem(r); });
 		},
 
 		_onGridClick: function(oEvent) {
@@ -860,8 +913,8 @@ sap.ui.define([
 			var that = this;
 			this._rows.forEach(function(r, i) {
 				r.err = {};
-				// no item: not a tag, skipped without error (clears an old red mark)
-				if (!that._hasItem(r)) {
+				// not ticked or no item: not printed, so not checked (clears an old red mark)
+				if (!r.selected || !that._hasItem(r)) {
 					that._refreshRow(i);
 					return;
 				}
@@ -893,10 +946,14 @@ sap.ui.define([
 
 		onPrint: function() {
 			var oBundle = this.getResourceBundle();
-			// rows without an item are ignored (not printed, not checked)
-			var rows = this._itemRows();
-			if (!rows.length) {
+			// only the ticked rows are printed (and checked)
+			if (!this._itemRows().length) {
 				MessageToast.show(oBundle.getText("TagNothingToPrint"));
+				return;
+			}
+			var rows = this._selectedRows();
+			if (!rows.length) {
+				MessageToast.show(oBundle.getText("TagSelectToPrint"));
 				return;
 			}
 			var res = this._validate();

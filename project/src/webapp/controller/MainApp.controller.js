@@ -248,6 +248,8 @@ sap.ui.define([
 										that2.oRouter.navTo("Suppliers");
 									} else if (role === "Stock") {
 										that2.oRouter.navTo("Stock");
+									} else if (role === "Biller") {
+										that2.oRouter.navTo("TagPrint");
 									}
 									// that2.oRouter.navTo("Customers");
 									that2.onDropDownSelect();

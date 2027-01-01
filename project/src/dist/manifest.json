@@ -288,6 +288,22 @@
 										"donald",
 										"dayBook"
 									]
+								},
+								{
+									"pattern": "TagPrint",
+									"name": "TagPrint",
+									"target": [
+										"donald",
+										"TagPrint"
+									]
+								},
+								{
+									"pattern": "TagBillSearch",
+									"name": "TagBillSearch",
+									"target": [
+										"donald",
+										"TagBillSearch"
+									]
 								}
 							]
 						}
@@ -495,6 +511,24 @@
 					"viewName": "dayBook",
 					"viewId": "idDayBook",
 					"viewLevel": 2,
+					"controlAggregation": "detailPages"
+				},
+				"TagPrint": {
+					"transition": "slide",
+					"controlId": "__xmlview0--idSplitApp",
+					"clearAggregation": true,
+					"viewName": "TagPrint",
+					"viewId": "idTagPrint",
+					"viewLevel": 2,
+					"controlAggregation": "detailPages"
+				},
+				"TagBillSearch": {
+					"transition": "slide",
+					"controlId": "__xmlview0--idSplitApp",
+					"clearAggregation": true,
+					"viewName": "TagBillSearch",
+					"viewId": "idTagBillSearch",
+					"viewLevel": 3,
 					"controlAggregation": "detailPages"
 				}
 			}

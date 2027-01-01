@@ -1,0 +1,102 @@
+{
+  "name": "TagBillHistory",
+  "plural": "TagBillHistories",
+  "description": "Old tag printing bills. Lines of the current bill (TagBillItem) are moved here when Clear is pressed.",
+  "base": "PersistedModel",
+  "idInjection": true,
+  "options": {
+    "validateUpsert": true
+  },
+  "properties": {
+    "BillDate": {
+      "type": "date",
+      "required": true
+    },
+    "BillNo": {
+      "type": "number",
+      "required": true
+    },
+    "LineNo": {
+      "type": "number",
+      "required": true
+    },
+    "Material": {
+      "type": "string",
+      "default": ""
+    },
+    "ItemCode": {
+      "type": "string",
+      "default": ""
+    },
+    "ItemName": {
+      "type": "string",
+      "default": ""
+    },
+    "Remark": {
+      "type": "string",
+      "default": ""
+    },
+    "Stamp": {
+      "type": "string",
+      "default": "22K"
+    },
+    "GrossWt": {
+      "type": "number",
+      "default": 0
+    },
+    "LessWt": {
+      "type": "number",
+      "default": 0
+    },
+    "NetWt": {
+      "type": "number",
+      "default": 0
+    },
+    "Others": {
+      "type": "number",
+      "default": 0
+    },
+    "HUID": {
+      "type": "boolean",
+      "default": false
+    },
+    "ClearedOn": {
+      "type": "date"
+    },
+    "ClearedBy": {
+      "type": "string",
+      "default": "null"
+    },
+    "CreatedOn": {
+      "type": "date"
+    },
+    "CreatedBy": {
+      "type": "string",
+      "default": "null"
+    },
+    "ChangedOn": {
+      "type": "date"
+    },
+    "ChangedBy": {
+      "type": "string",
+      "default": "null"
+    }
+  },
+  "validations": [],
+  "relations": {
+    "ToMaterial": {
+      "type": "belongsTo",
+      "model": "Product",
+      "foreignKey": "Material"
+    }
+  },
+  "acls": [
+    {
+      "accessType": "*",
+      "principalType": "ROLE",
+      "principalId": "$unauthenticated",
+      "permission": "DENY"
+    }
+  ],
+  "methods": {}
+}

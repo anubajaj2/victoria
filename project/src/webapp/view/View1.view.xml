@@ -30,6 +30,7 @@
 					<StandardListItem id="Stock" visible="{=${local>/Role}==='Admin' ? true : ${local>/Role}==='Stock'? true : false}"  icon="sap-icon://detail-view" title="{i18n>StockItems}" description=""></StandardListItem>
 					<StandardListItem id="adminPanel" visible="{=${local>/Role}==='Admin' ? true : false}" icon="sap-icon://key-user-settings" title="{i18n>AdminPanel}" description=""></StandardListItem>
 					<StandardListItem id="dayBook" visible="{=${local>/Role}==='Admin' ? true : ${local>/Role}==='Content'? true : false}" icon="sap-icon://product" title="{i18n>Daybookscreen}" description=""></StandardListItem>
+					<StandardListItem id="TagPrint" visible="{=${local>/Role}==='Admin' ? true : false}" icon="sap-icon://tag" title="{i18n>TagPrint}" description=""></StandardListItem>
 					<!-- <StandardListItem visible="{= ${local>/Role} === 'Admin'}" id="dataMaintenance" icon="sap-icon://database" title="{i18n>DataMaintenance}" description=""></StandardListItem>
 					<StandardListItem visible="{= ${local>/Role} === 'Admin'}" id="CollaborationCenter" icon="sap-icon://collaborate" title="{i18n>CollaborationCenter}" description=""></StandardListItem>
 					<StandardListItem visible="{= ${local>/Role} === 'Admin'}" id="analytical" icon="sap-icon://bar-chart" title="{i18n>AnalyticalPanel}" description=""></StandardListItem> -->

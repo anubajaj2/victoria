@@ -159,5 +159,13 @@
   "StockItem":{
     "dataSource": "mongoatlas",
     "public": true
+  },
+  "TagBillItem":{
+    "dataSource": "mongoatlas",
+    "public": true
+  },
+  "TagBillHistory":{
+    "dataSource": "mongoatlas",
+    "public": true
   }
 }

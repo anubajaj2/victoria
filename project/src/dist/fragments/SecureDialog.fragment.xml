@@ -19,6 +19,7 @@
 						<core:Item text="Kacchi" key="Kacchi"/>
 						<core:Item text="Booking" key="Booking"/>
 						<core:Item text="Stock" key="Stock"/>
+						<core:Item text="Biller" key="Biller"/>
 					</ComboBox>
 					<Label text="User Name" required="true"/>
 					<Input id="idUser" name="DescriptionName" value="{UserName}" valueLiveUpdate="true"/>

@@ -1,0 +1,78 @@
+<mvc:View controllerName="victoria.controller.TagBillSearch"
+	xmlns:mvc="sap.ui.core.mvc" xmlns="sap.m" xmlns:core="sap.ui.core">
+
+	<Page id="idTagBillSearchPage" title="{i18n>TagOldBills}" showNavButton="true"
+		navButtonPress="onBackToTagPrint" enableScrolling="true">
+		<headerContent>
+			<Text id="idTagSearchUser"/>
+			<Button icon="sap-icon://log" text="{i18n>Logout}" type="Emphasized" tooltip="{i18n>Logout}" press="logOutApp"/>
+		</headerContent>
+		<content>
+			<OverflowToolbar class="tpHeaderBar" design="Transparent" style="Clear">
+				<Label text="{i18n>TagBillDate}" labelFor="idTBSDate"/>
+				<DateRangeSelection id="idTBSDate" width="15rem" displayFormat="dd.MM.yyyy" change="onDateChange"/>
+				<Label text="{i18n>TagBillNo}" labelFor="idTBSBillNo" class="sapUiSmallMarginBegin"/>
+				<Input id="idTBSBillNo" width="6rem" type="Number" submit="onSearch"/>
+				<Label text="{i18n>TagItemName}" labelFor="idTBSItem" class="sapUiSmallMarginBegin"/>
+				<Input id="idTBSItem" width="16rem" placeholder="{i18n>TagItemSearchHint}" submit="onSearch"/>
+				<Button text="{i18n>TagSearch}" icon="sap-icon://search" type="Emphasized" press="onSearch"/>
+				<Button text="{i18n>TagReset}" icon="sap-icon://reset" type="Transparent" press="onReset"/>
+			</OverflowToolbar>
+
+			<Table id="idTBSTable" mode="MultiSelect" items="{oldBills>/results}" growing="true" growingThreshold="100"
+				growingScrollToLoad="true" sticky="ColumnHeaders" selectionChange="onSelectionChange"
+				noDataText="{i18n>TagNoOldBills}" class="sapUiSmallMarginBeginEnd">
+				<headerToolbar>
+					<Toolbar>
+						<Title text="{oldBills>/title}" level="H3"/>
+						<ToolbarSpacer/>
+						<Text text="{oldBills>/totalsText}"/>
+					</Toolbar>
+				</headerToolbar>
+				<columns>
+					<Column width="6.5rem"><Text text="{i18n>TagBillDate}"/></Column>
+					<Column width="4.5rem" hAlign="End"><Text text="{i18n>TagBillNo}"/></Column>
+					<Column width="3rem" hAlign="End"><Text text="#"/></Column>
+					<Column width="7rem"><Text text="Item Code"/></Column>
+					<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>TagItemName}"/></Column>
+					<Column minScreenWidth="Desktop" demandPopin="true"><Text text="Remark"/></Column>
+					<Column width="4rem"><Text text="Stamp"/></Column>
+					<Column width="6rem" hAlign="End"><Text text="Gr Wt"/></Column>
+					<Column width="6rem" hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="Less"/></Column>
+					<Column width="6rem" hAlign="End"><Text text="Net Wt"/></Column>
+					<Column width="7.5rem" hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="S/Others / HUID"/></Column>
+					<Column width="10rem" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>TagClearedOn}"/></Column>
+				</columns>
+				<items>
+					<ColumnListItem>
+						<cells>
+							<Text text="{path: 'oldBills>BillDate', formatter: '.fmtDate'}"/>
+							<Text text="{oldBills>BillNo}"/>
+							<Text text="{oldBills>LineNo}"/>
+							<Text text="{oldBills>ItemCode}"/>
+							<Text text="{oldBills>ItemName}"/>
+							<Text text="{oldBills>Remark}"/>
+							<Text text="{oldBills>Stamp}"/>
+							<Text text="{path: 'oldBills>GrossWt', formatter: '.fmt3'}"/>
+							<Text text="{path: 'oldBills>LessWt', formatter: '.fmt3'}"/>
+							<ObjectNumber number="{path: 'oldBills>NetWt', formatter: '.fmt3'}" emphasized="true"/>
+							<Text text="{parts: ['oldBills>Others', 'oldBills>HUID'], formatter: '.fmtOthers'}"/>
+							<Text text="{path: 'oldBills>ClearedOn', formatter: '.fmtDateTime'}"/>
+						</cells>
+					</ColumnListItem>
+				</items>
+			</Table>
+		</content>
+		<footer>
+			<Toolbar>
+				<Text text="{oldBills>/selectedText}"/>
+				<ToolbarSpacer/>
+				<Button id="idTBSPrintBtn" text="{i18n>TagReprint}" icon="sap-icon://print" type="Emphasized"
+					enabled="{= ${oldBills>/selectedCount} > 0 }" press="onPrintSelected"/>
+				<Button id="idTBSDeleteBtn" text="{i18n>TagDeleteSelected}" icon="sap-icon://delete" type="Reject"
+					enabled="{= ${oldBills>/selectedCount} > 0 }" press="onDeleteSelected"/>
+			</Toolbar>
+		</footer>
+	</Page>
+
+</mvc:View>

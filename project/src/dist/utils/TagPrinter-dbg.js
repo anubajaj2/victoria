@@ -22,14 +22,16 @@ sap.ui.define([], function() {
 	 * the weights, as on the current tags. rotate180 turns every tag around if the printer feeds the roll the
 	 * other way round (text on the tail, not on the body).
 	 *
-	 * All tags of a print go on ONE page, one under the other exactly like on the roll: tag i starts at
-	 * i x (tagHeight + gap). The printer prints the page in one go over consecutive tags, so no tag is wasted
-	 * and no page break feeds an extra label. If the print creeps downwards over many tags, tune gap.
+	 * ONE TAG = ONE PAGE, and the page must be exactly the paper size set in the printer driver:
+	 *   TSC driver > Printing Preferences > Page Setup > Stock: New...  width 95 mm, height 14 mm
+	 *   (tag length x tag height; the gap between tags is found by the printer's gap sensor).
+	 * Chrome prints each page onto the driver's paper. If the two differ (e.g. the default "USER 4 x 6 in"),
+	 * Chrome shrinks the page onto it and turns a wide page by 90 degrees to fit a tall paper: tags come
+	 * out vertical. With matching paper every page lands on the next tag of the roll, nothing is wasted.
 	 */
 	var LAYOUT = {
-		pageWidth: 95,     // label length across the roll
-		tagHeight: 14,     // height of one tag
-		gap: 1,            // die-cut gap between two tags on the roll (pitch = 15 mm)
+		pageWidth: 95,     // tag length across the roll = driver paper width
+		tagHeight: 14,     // tag height = driver paper height
 		halfWidth: 26.5,   // each half of the body; the fold is at 26.5 mm
 		padLeft: 2,        // text inset from the left edge of each half
 		padRight: 1,       // keep text away from the fold / tail
@@ -62,8 +64,8 @@ sap.ui.define([], function() {
 			.replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 	}
 
-	// one tag; top = its position on the roll in mm
-	function tagHtml(t, top) {
+	// one tag = one page
+	function tagHtml(t) {
 		var gross = Number(t.GrossWt) || 0;
 		var less = Number(t.LessWt) || 0;
 		var others = Number(t.Others) || 0;
@@ -81,44 +83,40 @@ sap.ui.define([], function() {
 			(t.HUID ? "<div>HUID</div>" : (others > 0 ? "<div>RS." + fmtAmount(others) + "</div>" : ""));
 
 		// back (weights) is the outer half, front (item) the half next to the tail
-		return '<div class="tag" style="top:' + top + 'mm"><div class="panel back">' + back +
+		return '<div class="tag"><div class="panel back">' + back +
 			'</div><div class="panel front">' + front + "</div></div>";
 	}
 
 	function pageHtml(tags) {
 		var L = LAYOUT;
-		var pitch = L.tagHeight + L.gap;
-		// one page for all tags, ending right after the last tag (no blank tag fed at the end)
-		var pageH = round(tags.length * pitch - L.gap, 2);
 		var css =
-			"@page{size:" + L.pageWidth + "mm " + pageH + "mm;margin:0}" +
+			// page = driver paper = one tag; no margins, so Chrome has no room for its header/footer either
+			"@page{size:" + L.pageWidth + "mm " + L.tagHeight + "mm;margin:0}" +
 			"html,body{margin:0;padding:0}" +
 			"body{font-family:Verdana,Arial,Helvetica,sans-serif;font-weight:bold;color:#000;" +
 			"-webkit-print-color-adjust:exact;print-color-adjust:exact}" +
-			// the sheet is a hair shorter than the page so rounding never spills onto a second page
-			".sheet{position:relative;width:" + L.pageWidth + "mm;height:" + round(pageH - 0.3, 2) + "mm;overflow:hidden}" +
-			".tag{position:absolute;left:0;overflow:hidden;width:" + L.pageWidth + "mm;height:" + L.tagHeight + "mm" +
-			(L.rotate180 ? ";transform:rotate(180deg)" : "") + "}" +
+			// a hair below the page height so rounding never adds a blank page (= a wasted tag)
+			".tag{position:relative;overflow:hidden;width:" + L.pageWidth + "mm;height:" + round(L.tagHeight - 0.2, 2) + "mm;" +
+			"page-break-after:always;break-after:page" + (L.rotate180 ? ";transform:rotate(180deg)" : "") + "}" +
+			".tag:last-child{page-break-after:auto;break-after:auto}" +
 			// each half: text block centred vertically, left aligned
 			".panel{position:absolute;top:0;height:" + L.tagHeight + "mm;width:" + (L.halfWidth - L.padLeft - L.padRight) + "mm;" +
 			"display:flex;flex-direction:column;justify-content:center;overflow:hidden;" +
 			"font-size:" + L.fontSize + "mm;line-height:" + L.lineHeight + ";white-space:nowrap}" +
 			".back{left:" + L.padLeft + "mm}.front{left:" + (L.halfWidth + L.padLeft) + "mm}" +
 			".panel div{overflow:hidden}" +
-			".front .l1{font-size:" + (L.fontSize * 1.35) + "mm}" +
+			// item code and name larger than the weights, as on the current tags
+			".front .l1{font-size:" + (L.fontSize * 1.55) + "mm}" +
 			// a long item name wraps to a second line instead of being cut
-			".front .l2{font-size:" + (L.fontSize * 1.15) + "mm;white-space:normal;word-break:break-word;" +
-			"max-height:" + (L.fontSize * 1.15 * L.lineHeight * 2) + "mm}" +
+			".front .l2{font-size:" + (L.fontSize * 1.3) + "mm;white-space:normal;word-break:break-word;" +
+			"max-height:" + (L.fontSize * 1.3 * L.lineHeight * 2) + "mm}" +
 			// remark: smaller and not bold, one line under the item name (left out when blank)
 			".front .l3{font-size:" + (L.fontSize * 0.8) + "mm;font-weight:normal;margin-top:0.3mm}" +
 			".stamp{margin-left:1.5mm}";
 
-		// tag i sits exactly on the i-th label of the roll
-		var body = tags.map(function(t, i) {
-			return tagHtml(t, round(i * pitch, 2));
-		}).join("");
-		return "<!doctype html><html><head><meta charset='utf-8'><title>Tags</title><style>" + css +
-			"</style></head><body><div class=\"sheet\">" + body + "</div></body></html>";
+		// the title is empty so nothing readable ends up in a header if headers/footers are switched on
+		return "<!doctype html><html><head><meta charset='utf-8'><title> </title><style>" + css +
+			"</style></head><body>" + tags.map(tagHtml).join("") + "</body></html>";
 	}
 
 	return {

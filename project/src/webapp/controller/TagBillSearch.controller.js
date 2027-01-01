@@ -65,7 +65,7 @@ sap.ui.define([
 		// S/Others column: the HUID when one was entered, otherwise the amount
 		fmtOthers: function(amount, huid) {
 			if (huid) {
-				return "HUID";
+				return huid === true ? "HUID" : huid; // HUID or HUID#number
 			}
 			return amount ? this.fmtAmount(amount) : "";
 		},
@@ -194,7 +194,7 @@ sap.ui.define([
 					GrossWt: l.GrossWt,
 					LessWt: l.LessWt,
 					Others: l.Others,
-					HUID: l.HUID === true
+					HUID: l.HUID === true ? "HUID" : (l.HUID || "")
 				};
 			}));
 		},

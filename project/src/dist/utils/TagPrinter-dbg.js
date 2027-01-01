@@ -2,7 +2,8 @@
  * Jewellery tag printing, shared by the Tag Printing screen (current bill) and Old Bills (re-print).
  *
  *   TagPrinter.print(tags, fnAfterPrint)
- *   tags: [{ ItemCode, ItemName, Remark, Stamp, GrossWt, LessWt, Others, HUID }]  (numbers, HUID true/false)
+ *   tags: [{ ItemCode, ItemName, Remark, Stamp, GrossWt, LessWt, Others, HUID }]
+ *   (weights/Others numbers; HUID "" or the text to print, e.g. "HUID" or "HUID#1234")
  *
  * Prints on the default printer (the TSC TTP-244 Pro tag printer) through a hidden iframe.
  */
@@ -85,7 +86,8 @@ sap.ui.define([], function() {
 		var back = "<div>G.W:" + fmt3(gross) + "</div>" +
 			(less > 0 ? "<div>L.W:" + fmt3(less) + "</div>" : "") +
 			"<div>N.W:" + fmt3(gross - less) + '<span class="stamp">' + esc(t.Stamp) + "</span></div>" +
-			(t.HUID ? "<div>HUID</div>" : (others > 0 ? "<div>RS." + fmtAmount(others) + "</div>" : ""));
+			(t.HUID ? "<div>" + esc(t.HUID === true ? "HUID" : t.HUID) + "</div>" :
+				(others > 0 ? "<div>RS." + fmtAmount(others) + "</div>" : ""));
 
 		// back (weights) is the outer half, front (item) the half next to the tail
 		return '<div class="tag"><div class="panel back">' + back +

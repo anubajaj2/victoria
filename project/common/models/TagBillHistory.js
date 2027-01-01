@@ -60,8 +60,9 @@ module.exports = function(TagBillHistory) {
 					var re = new RegExp(escapeRegex(t), 'i');
 					or.push({ ItemName: re });
 					or.push({ ItemCode: re });
-					if (t.toUpperCase() === 'HUID') {
-						or.push({ HUID: true });
+					or.push({ HUID: re });             // HUID / HUID#1234 as text
+					if (/^huid$/i.test(t)) {
+						or.push({ HUID: true });       // older lines stored HUID as true
 					}
 				});
 				and.push({ or: or });

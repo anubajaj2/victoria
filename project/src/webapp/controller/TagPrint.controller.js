@@ -63,36 +63,63 @@ sap.ui.define([
 		return round(num, 3).toFixed(3);
 	}
 
+	// HUID with an optional number after #: HUID, HUID#1234, HUID#AB12CD (up to 8 letters/digits)
+	var HUID_MAX_NO = 8;
+	var HUID_RE = new RegExp("^HUID(#[A-Z0-9]{1," + HUID_MAX_NO + "})?$");
+
 	/**
-	 * S/Others cell: an amount in Rs. or the word HUID (small or caps) for a hallmarked item.
-	 * HUID is printed on the tag instead of RS. and never counts in the totals.
-	 * -> { amount, huid (true/false), empty, valid }
+	 * S/Others cell: an amount in Rs., or HUID (optionally HUID#number) for a hallmarked item.
+	 * Only a pure number is an amount and counts in the Rs. total; a HUID is printed on the tag instead of RS.
+	 * -> { amount, huid ("" or the HUID text in caps), empty, valid }
 	 */
 	function parseOthers(text) {
 		var t = String(text === undefined || text === null ? "" : text).trim().toUpperCase();
 		if (!t) {
-			return { amount: 0, huid: false, empty: true, valid: true };
+			return { amount: 0, huid: "", empty: true, valid: true };
 		}
-		if (/[A-Z]/.test(t)) {
-			return { amount: 0, huid: t === "HUID", empty: false, valid: t === "HUID" };
+		if (/^[A-Z#]/.test(t)) {
+			t = t.replace(/\s+/g, "").replace(/#$/, ""); // "HUID#" without a number is just HUID
+			var ok = HUID_RE.test(t);
+			return { amount: 0, huid: ok ? t : "", empty: false, valid: ok };
 		}
-		var ok = /^(\d+(\.\d{0,2})?|\.\d{1,2})$/.test(t);
-		return { amount: ok ? parseFloat(t) : 0, huid: false, empty: false, valid: ok };
+		var isAmount = /^(\d+(\.\d{0,2})?|\.\d{1,2})$/.test(t);
+		return { amount: isAmount ? parseFloat(t) : 0, huid: "", empty: false, valid: isAmount };
 	}
 
-	// typing filter for S/Others: digits with one dot (2 decimals) for an amount, or the letters of HUID
+	/**
+	 * Typing filter for S/Others.
+	 * Starts with a digit or dot: an amount, digits with one dot and 2 decimals.
+	 * Starts with a letter: H-U-I-D, then # and up to 8 letters/digits (the # is added when a digit follows HUID).
+	 */
 	function cleanOthers(text) {
-		var t = String(text || "").toUpperCase().replace(/[^A-Z0-9.]/g, "");
-		if (/[A-Z]/.test(t)) {
-			// letters only, and only as far as they spell H-U-I-D
-			t = t.replace(/[^A-Z]/g, "").slice(0, 4);
-			while (t && "HUID".indexOf(t) !== 0) {
-				t = t.slice(0, -1);
+		var t = String(text || "").toUpperCase().replace(/[^A-Z0-9.#]/g, "");
+		if (/^[A-Z#]/.test(t)) {
+			var out = "";
+			for (var i = 0; i < t.length; i++) {
+				var ch = t.charAt(i);
+				if (out.length < 4) {
+					if (ch === "HUID".charAt(out.length)) {
+						out += ch;
+					}
+				} else if (out.length === 4) {
+					if (ch === "#") {
+						out += ch;
+					} else if (/[A-Z0-9]/.test(ch)) {
+						out += "#" + ch;
+					}
+				} else if (/[A-Z0-9]/.test(ch) && out.length < 5 + HUID_MAX_NO) {
+					out += ch;
+				}
 			}
-			return t;
+			return out;
 		}
-		var parts = t.split(".");
-		return parts.length > 1 ? parts[0] + "." + parts.slice(1).join("").slice(0, 2) : t;
+		var parts = t.replace(/#/g, "").split(".");
+		return parts.length > 1 ? parts[0] + "." + parts.slice(1).join("").slice(0, 2) : parts[0];
+	}
+
+	// HUID as saved: "" / "HUID" / "HUID#1234"; older lines saved it as true
+	function huidText(value) {
+		return value === true ? "HUID" : (typeof value === "string" ? value : "");
 	}
 
 	function fmtAmount(num) {
@@ -234,7 +261,7 @@ sap.ui.define([
 					stampTouched: true,
 					GrossTxt: it.GrossWt ? fmt3(it.GrossWt) : "",
 					LessTxt: it.LessWt ? fmt3(it.LessWt) : "",
-					OthersTxt: it.HUID ? "HUID" : (it.Others ? fmtAmount(it.Others) : ""),
+					OthersTxt: huidText(it.HUID) || (it.Others ? fmtAmount(it.Others) : ""),
 					err: {}
 				};
 			});
@@ -339,7 +366,7 @@ sap.ui.define([
 				'<td><input data-col="gross" class="tpNum" inputmode="decimal" autocomplete="off" value="' + esc(r.GrossTxt) + '"></td>' +
 				'<td><input data-col="less" class="tpNum" inputmode="decimal" autocomplete="off" value="' + esc(r.LessTxt) + '"></td>' +
 				'<td class="tpNum tpNet" data-net="' + i + '"></td>' +
-				'<td><input data-col="others" class="tpNum tpOthers" maxlength="9" autocomplete="off" spellcheck="false" ' +
+				'<td><input data-col="others" class="tpNum tpOthers" maxlength="13" autocomplete="off" spellcheck="false" ' +
 				'placeholder="Rs. / HUID" value="' + esc(r.OthersTxt) + '"></td>' +
 				'<td><button type="button" class="tpDel" tabindex="-1" title="Delete row (Ctrl+Del)">&#x2715;</button></td>' +
 				"</tr>";
@@ -487,8 +514,15 @@ sap.ui.define([
 			}
 			if (t.col === "others") {
 				var clean = cleanOthers(t.el.value);
+				// typing H (small or caps) fills in "HUID#" with the cursor after #, ready for the HUID number;
+				// only while typing, so Backspace can still remove it
+				var typing = !oEvent.inputType || oEvent.inputType.indexOf("insert") === 0;
+				if (typing && clean && clean.length < 5 && "HUID#".indexOf(clean) === 0) {
+					clean = "HUID#";
+				}
 				if (clean !== t.el.value) {
 					t.el.value = clean;
+					t.el.setSelectionRange(clean.length, clean.length);
 				}
 			}
 			this._readCell(t);
@@ -524,8 +558,9 @@ sap.ui.define([
 				r[t.col === "gross" ? "GrossTxt" : "LessTxt"] = val;
 			} else if (t.col === "others") {
 				var oth = parseOthers(cleanOthers(t.el.value));
-				// amount as number, HUID in caps; an unfinished entry (e.g. "HU") stays as typed and is marked red
-				r.OthersTxt = t.el.value = oth.empty ? "" : (oth.huid ? "HUID" : (oth.valid ? fmtAmount(oth.amount) : cleanOthers(t.el.value)));
+				// amount as number, HUID in caps (HUID# without a number becomes HUID);
+				// an unfinished entry (e.g. "HU") stays as typed and is marked red
+				r.OthersTxt = t.el.value = oth.empty ? "" : (oth.huid || (oth.valid ? fmtAmount(oth.amount) : cleanOthers(t.el.value)));
 				if (!oth.valid) {
 					r.err.others = true;
 				}
@@ -842,7 +877,7 @@ sap.ui.define([
 					r.err.less = true;
 				}
 				if (!parseOthers(r.OthersTxt).valid) {
-					r.err.others = true; // neither an amount nor HUID
+					r.err.others = true; // neither an amount nor HUID / HUID#number
 				}
 				var cols = COLS.filter(function(c) { return r.err[c]; });
 				if (cols.length) {

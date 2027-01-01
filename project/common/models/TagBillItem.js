@@ -18,16 +18,21 @@ var checkTagBillRole = require('../../server/lib/tag-bill-auth');
  *        returns the empty bill for NextDate
  *
  * Weights are rounded to 3 decimals and NetWt = GrossWt - LessWt is always recalculated here.
- * S/Others is either an amount (Others) or HUID (HUID = true, Others = 0).
+ * S/Others is either an amount (Others) or a HUID text ("HUID" / "HUID#1234", Others = 0).
  * Only AppUser roles Admin and Biller may call these (server/lib/tag-bill-auth.js).
  */
 module.exports = function(TagBillItem) {
 
 	var STAMPS = ['22K', '20K', '18K'];
 
-	// S/Others holds either an amount (Others) or HUID, a yes/no mark for hallmarked items
+	// S/Others holds either an amount (Others) or a HUID: "HUID" or "HUID#number" (up to 8 letters/digits).
+	// Older lines stored HUID as true. Returns "" when there is no (valid) HUID.
 	function toHuid(value) {
-		return value === true || String(value || '').trim().toUpperCase() === 'HUID';
+		if (value === true) {
+			return 'HUID';
+		}
+		var huid = String(value || '').toUpperCase().replace(/\s+/g, '').replace(/#$/, '');
+		return /^HUID(#[A-Z0-9]{1,8})?$/.test(huid) ? huid : '';
 	}
 
 	function round(value, decimals) {
@@ -85,7 +90,7 @@ module.exports = function(TagBillItem) {
 			LessWt: rec.LessWt || 0,
 			NetWt: rec.NetWt || 0,
 			Others: rec.Others || 0,
-			HUID: rec.HUID === true
+			HUID: toHuid(rec.HUID)
 		};
 	}
 

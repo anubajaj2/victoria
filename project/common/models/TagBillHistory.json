@@ -57,8 +57,8 @@
       "default": 0
     },
     "HUID": {
-      "type": "boolean",
-      "default": false
+      "type": "any",
+      "default": ""
     },
     "ClearedOn": {
       "type": "date"

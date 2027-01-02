@@ -38,13 +38,17 @@ sap.ui.define([], function() {
 		halfWidth: 27.5,   // each half of the 55 mm body; the fold is at 27.5 mm
 		padLeft: 2,        // text inset from the left edge of each half
 		padRight: 1,       // keep text away from the fold / tail
-		padTop: 1,         // first line starts here on every tag (3 or 4 lines alike); prints ~2.5 mm down
+		padTop: 0.6,       // first line starts here on every tag (3 or 4 lines alike); prints ~2.1 mm down
 		// where the printer really puts the page on the tag, measured on the shop's prints: the print
 		// lands ~3.5 mm right of and ~1.5 mm below the page position, so the layout moves left by offsetX
 		offsetX: -3.5,
-		nameScale: 1.1,    // item name size relative to fontSize (code is 1.55, weights 1)
-		fontSize: 2.5,     // mm; 4 weight lines = 11 mm, ending 1.8 mm above the bottom edge
+		nameScale: 1.1,    // item name size relative to fontSize (code is 1.55)
+		fontSize: 2.5,     // mm, base size of the item half (code, name, remark)
 		lineHeight: 1.1,
+		// weights half: 3.2 mm = about 9 pt (2 pt above the earlier 7 pt); 4 lines at 0.97 spacing = 12.4 mm.
+		// A line that would run over the fold (e.g. N.W:325.230  22K) is shrunk to fit, the others stay full size.
+		weightSize: 3.2,
+		weightLineHeight: 0.97,
 		rotate180: false
 	};
 
@@ -117,7 +121,8 @@ sap.ui.define([], function() {
 			".panel{position:absolute;top:" + L.padTop + "mm;height:" + round(L.tagHeight - L.padTop - 0.5, 2) + "mm;overflow:hidden;" +
 			"font-size:" + L.fontSize + "mm;line-height:" + L.lineHeight + ";white-space:nowrap}" +
 			// both halves shifted by offsetX; the back half cannot start before the page edge
-			".back{left:" + backLeft + "mm;width:" + round(fold - L.padRight - backLeft, 2) + "mm}" +
+			".back{left:" + backLeft + "mm;width:" + round(fold - L.padRight - backLeft, 2) + "mm;" +
+			"font-size:" + L.weightSize + "mm;line-height:" + L.weightLineHeight + "}" +
 			".front{left:" + round(fold + L.padLeft, 2) + "mm;width:" + round(L.halfWidth - L.padLeft - L.padRight, 2) + "mm}" +
 			".panel div{overflow:hidden}" +
 			// item code and name larger than the weights, as on the current tags
@@ -128,11 +133,17 @@ sap.ui.define([], function() {
 			".front.hasRemark .l2{max-height:" + round(L.fontSize * L.nameScale * L.lineHeight, 2) + "mm}" +
 			// remark: smaller and not bold, one line under the item name (left out when blank)
 			".front .l3{font-size:" + (L.fontSize * 0.8) + "mm;font-weight:normal;margin-top:0.3mm}" +
-			".stamp{margin-left:1.5mm}";
+			".stamp{margin-left:1.2mm}";
+
+		// runs in the print page before printing: a weight line wider than its half is made smaller until it fits
+		// (plain ES5, also for the legacy browser)
+		var fitScript = "<script>(function(){var d=document.querySelectorAll('.back>div');" +
+			"for(var i=0;i<d.length;i++){var e=d[i],s=parseFloat(window.getComputedStyle(e).fontSize),n=0;" +
+			"while(e.scrollWidth>e.clientWidth+0.5&&n++<40){s=s*0.96;e.style.fontSize=s+'px';}}})();<\/script>";
 
 		// the title is empty so nothing readable ends up in a header if headers/footers are switched on
 		return "<!doctype html><html><head><meta charset='utf-8'><title> </title><style>" + css +
-			"</style></head><body>" + tags.map(tagHtml).join("") + "</body></html>";
+			"</style></head><body>" + tags.map(tagHtml).join("") + fitScript + "</body></html>";
 	}
 
 	return {
